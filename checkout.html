@@ -10,24 +10,7 @@
     <!-- Remix Icons CDN — used for cart, trash, arrow, message icons -->
     <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
     
-
-    
-    <!-- AUTO-INJECTED META PIXEL -->
-    <script>
-    !function(f,b,e,v,n,t,s)
-    {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-    n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-    if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-    n.queue=[];t=b.createElement(e);t.async=!0;
-    t.src=v;s=b.getElementsByTagName(e)[0];
-    s.parentNode.insertBefore(t,s)}(window, document,'script',
-    'https://connect.facebook.net/en_US/fbevents.js');
-    fbq('init', '1679514203967385');
-    fbq('track', 'PageView');
-    </script>
-    <noscript><img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id=1679514203967385&ev=PageView&noscript=1"/></noscript>
-    <!-- END AUTO-INJECTED META PIXEL -->
-    </head>
+</head>
 
 <body style="background: white;">
     
@@ -237,7 +220,7 @@
                     <!-- BKASH BOX -->
                     <div id="bkash-instructions" class="bkash-box">
                         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                            <span style="font-size:13px; color:#333;">নগদ সেন্ড মানি: 
+                            <span style="font-size:13px; color:#333;">বিকাশ/নগদ সেন্ড মানি: 
                                 <strong id="bkash-number-text" style="font-size:16px; color:var(--primary); letter-spacing:1px; margin-left:5px;">${BKASH_NUMBER}</strong>
                             </span>
                             <i class="ri-file-copy-line" onclick="copyBkashNumber()" style="cursor:pointer; font-size:18px; color:var(--primary); background:white; padding:4px 6px; border-radius:4px; box-shadow:0 1px 3px rgba(0,0,0,0.1);"></i>
@@ -608,77 +591,70 @@ function copyBkashNumber() {
         //      clears cart + saved form data, redirects to thankyou.html
         //   8. On error: resets button and shows a toast error message
         const placeOrderBtn = document.querySelector('.place-order-btn');
-        if (placeOrderBtn) {
-            placeOrderBtn.addEventListener('click', async (e) => {
-                e.preventDefault();
-                
-                // Block submission if cart is empty
-                const cart = getCart();
-                if (cart.length === 0) {
-                    showToast("Your cart is empty!", false);
-                    return;
-                }
-                
-                // Grab all four form field elements
-                const nameInput = document.getElementById('checkout-name');
-                const phoneInput = document.getElementById('checkout-phone');
-                const addressInput = document.getElementById('checkout-address');
-                const noteInput = document.getElementById('checkout-note');
-                
-                // Read and trim values (fallback to "" if element doesn't exist)
-                const name = nameInput ? nameInput.value.trim() : "";
-                const phone = phoneInput ? phoneInput.value.trim() : "";
-                const address = addressInput ? addressInput.value.trim() : "";
-                const note = noteInput ? noteInput.value.trim() : "";
-                
-                // --- VALIDATION ---
-                if (!name) { showToast("Please enter your name", false); return; }
-                if (!address) { showToast("Please enter your delivery address", false); return; }
-                
-                // Accepts: 01XXXXXXXXX, +8801XXXXXXXXX, 8801XXXXXXXXX
-                // To change allowed formats, update this regex
-                const phoneRegex = /^(?:\+88|88)?01[3-9]\d{8}$/;
-                if (!phone) {
-                    showToast("Please enter your phone number", false);
-                    return;
-                } else if (!phoneRegex.test(phone)) {
-                    showToast("Invalid Bangladesh phone number format", false);
-                    return;
-                }
-                
-                // Anti-spam check — blocks if 2+ orders placed in the last 3 hours
-                if (typeof canPlaceOrder === 'function' && !canPlaceOrder()) {
-                    showToast("Order limit reached! Please contact us on Messenger.", false);
-                    return;
-                }
-                
-                // --- NEW: BKASH VALIDATION ---
-let trxId = "";
-let paymentInfoStr = "Cash on Delivery";
-
-const hasBkash = typeof BKASH_NUMBER !== 'undefined' && BKASH_NUMBER.trim() !== "";
-
-if (hasBkash && currentPaymentMethod !== 'COD') {
-    const trxInput = document.getElementById('bkash-trx');
-    trxId = trxInput ? trxInput.value.trim() : "";
-    if (!trxId) {
-        showToast("Please enter your bKash/nogod Number ", false);
-        return;
-    }
-    paymentInfoStr = `(${currentPaymentMethod})✔️ \n- Bkash/Nogod Number: ${trxId}👈`;
-}
-                
-                
-                
-                // ========================================================
-                // --- NEW: ANIMATED LOADING STATE ---
-                // We inject a dynamic style tag just for the animation 
-                // so you don't have to edit style.css!
-                // ========================================================
-                if (!document.getElementById('processing-styles')) {
-                    const style = document.createElement('style');
-                    style.id = 'processing-styles';
-                    style.innerHTML = `
+if (placeOrderBtn) {
+    placeOrderBtn.addEventListener('click', async (e) => {
+        e.preventDefault();
+        
+        // Block submission if cart is empty
+        const cart = getCart();
+        if (cart.length === 0) {
+            showToast("Your cart is empty!", false);
+            return;
+        }
+        
+        // Grab all four form field elements
+        const nameInput = document.getElementById('checkout-name');
+        const phoneInput = document.getElementById('checkout-phone');
+        const addressInput = document.getElementById('checkout-address');
+        const noteInput = document.getElementById('checkout-note');
+        
+        // Read and trim values (fallback to "" if element doesn't exist)
+        const name = nameInput ? nameInput.value.trim() : "";
+        const phone = phoneInput ? phoneInput.value.trim() : "";
+        const address = addressInput ? addressInput.value.trim() : "";
+        const note = noteInput ? noteInput.value.trim() : "";
+        
+        // --- VALIDATION ---
+        if (!name) { showToast("Please enter your name", false); return; }
+        if (!address) { showToast("Please enter your delivery address", false); return; }
+        
+        // Accepts: 01XXXXXXXXX, +8801XXXXXXXXX, 8801XXXXXXXXX
+        const phoneRegex = /^(?:\+88|88)?01[3-9]\d{8}$/;
+        if (!phone) {
+            showToast("Please enter your phone number", false);
+            return;
+        } else if (!phoneRegex.test(phone)) {
+            showToast("Invalid Bangladesh phone number format", false);
+            return;
+        }
+        
+        // Anti-spam check — blocks if 2+ orders placed in the last 3 hours
+        if (typeof canPlaceOrder === 'function' && !canPlaceOrder()) {
+            showToast("Order limit reached! Please contact us on Messenger.", false);
+            return;
+        }
+        
+        // --- BKASH VALIDATION ---
+        let trxId = "";
+        let paymentInfoStr = "Cash on Delivery";
+        
+        const hasBkash = typeof BKASH_NUMBER !== 'undefined' && BKASH_NUMBER.trim() !== "";
+        
+        if (hasBkash && currentPaymentMethod !== 'COD') {
+            const trxInput = document.getElementById('bkash-trx');
+            trxId = trxInput ? trxInput.value.trim() : "";
+            if (!trxId) {
+                showToast("Please enter your bKash/nogod Number ", false);
+                return;
+            }
+            paymentInfoStr = `(${currentPaymentMethod})✔️ \n- Bkash/Nogod Number: ${trxId}👈`;
+        }
+        
+        // --- ANIMATED LOADING STATE ---
+        if (!document.getElementById('processing-styles')) {
+            const style = document.createElement('style');
+            style.id = 'processing-styles';
+            style.innerHTML = `
                         @keyframes spin-loader { 100% { transform: rotate(360deg); } }
                         @keyframes pulse-btn { 
                             0% { opacity: 1; transform: scale(1); } 
@@ -693,156 +669,151 @@ if (hasBkash && currentPaymentMethod !== 'COD') {
                             vertical-align: middle; 
                         }
                     `;
-                    document.head.appendChild(style);
+            document.head.appendChild(style);
+        }
+        
+        placeOrderBtn.innerHTML = `<i class="ri-loader-4-line spinner-icon"></i> প্রসেসিং হচ্ছে, অপেক্ষা করুন...`;
+        placeOrderBtn.classList.add('btn-disabled', 'processing-anim');
+        placeOrderBtn.style.pointerEvents = 'none';
+        
+        // --- GENERATE UNIQUE ORDER ID ---
+        const uniqueId = 'ORD-' + Math.random().toString(36).substring(2, 7).toUpperCase();
+        
+        // --- IP / GEO DETECTION ---
+        let ipInfoStr = "IP capture failed";
+        try {
+            const ipRes = await fetch('https://get.geojs.io/v1/ip/geo.json');
+            if (ipRes.ok) {
+                const ipData = await ipRes.json();
+                ipInfoStr = `IP: ${ipData.ip} | City: ${ipData.city} | Country: ${ipData.country_code}`;
+                if (ipData.country_code !== "BD") {
+                    ipInfoStr = "⚠️ FOREIGN/VPN DETECTED: " + ipInfoStr;
                 }
-                
-                // 1. Change button to spinning, pulsing state
-                // Disables clicks via pointerEvents so user can't double-submit
-                placeOrderBtn.innerHTML = `<i class="ri-loader-4-line spinner-icon"></i> প্রসেসিং হচ্ছে, অপেক্ষা করুন...`;
-                placeOrderBtn.classList.add('btn-disabled', 'processing-anim');
-                placeOrderBtn.style.pointerEvents = 'none';
-                
-                // --- GENERATE UNIQUE ORDER ID ---
-                // Format: ORD-XXXXX (5 random alphanumeric uppercase characters)
-                const uniqueId = Orders_Prefix + Math.random().toString(36).substring(2, 7).toUpperCase();
-                
-                // --- IP / GEO DETECTION ---
-                // Fetches buyer's IP and location for fraud/VPN detection.
-                // Non-fatal — order still proceeds even if this fails.
-                let ipInfoStr = "IP capture failed";
-                try {
-                    const ipRes = await fetch('https://get.geojs.io/v1/ip/geo.json');
-                    if (ipRes.ok) {
-                        const ipData = await ipRes.json();
-                        ipInfoStr = `IP: ${ipData.ip} | City: ${ipData.city} | Country: ${ipData.country_code}`;
-                        // Flag orders from outside Bangladesh (could be VPN or foreign buyer)
-                        if (ipData.country_code !== "BD") {
-                            ipInfoStr = "⚠️ FOREIGN/VPN DETECTED: " + ipInfoStr;
+            }
+        } catch (err) {
+            console.warn("IP fetch blocked. Proceeding anyway.");
+        }
+        
+        // --- BUILD ORDER DETAILS FOR GOOGLE SHEET ---
+        let subtotal = 0;
+        let orderDetailsArray = [];
+        let imageLinksArray = [];
+        
+        cart.forEach(item => {
+            const p = item.product;
+            const v = item.variant;
+            const colorName = v.color && v.color.name ? v.color.name : 'Default';
+            const itemTotal = p.price * v.qty;
+            subtotal += itemTotal;
+            
+            const sheetImgs = (v.color && v.color.all_imgs) ? v.color.all_imgs : (v.color && v.color.img ? v.color.img : p.images[0]);
+            
+            orderDetailsArray.push(`${p.name}\n ......Quantity: ${v.qty}\n ......Color: ${colorName}\n ......Size: ${v.size}\n ......Price: BDT ${itemTotal}`);
+            imageLinksArray.push(sheetImgs);
+        });
+        
+        const deliveryDropdown = document.getElementById('delivery-select');
+        const deliveryFee = deliveryDropdown ? parseInt(deliveryDropdown.value) : 0;
+        
+        const finalTotal = window.checkoutFinalTotal || (subtotal + deliveryFee);
+        const discount = window.checkoutDiscount || 0;
+        
+        let discountText = discount > 0 ? `\n- Discount Applied: - BDT ${discount} 🏷️` : "";
+        const orderDetailsText = orderDetailsArray.join('\n\n') + `\n\n- Delivery Fee: BDT ${deliveryFee}` + discountText + `\n- Payment: ${paymentInfoStr}`;
+        const imageLinksText = imageLinksArray.join('\n\n');
+        
+        // --- BUILD FORM DATA TO POST TO GOOGLE SHEET ---
+        const formData = new URLSearchParams();
+        formData.append('orderId', uniqueId);
+        formData.append('date', new Date().toLocaleString('en-US', { timeZone: 'Asia/Dhaka' }));
+        formData.append('name', name);
+        formData.append('phone', "'" + phone);
+        formData.append('address', address);
+        formData.append('note', note);
+        formData.append('orderDetails', orderDetailsText);
+        formData.append('imageLinks', imageLinksText);
+        formData.append('subtotalPrice', `BDT ${subtotal}`);
+        formData.append('totalPrice', `BDT ${finalTotal}`);
+        formData.append('ipInfo', ipInfoStr);
+        
+        try {
+            await fetch(API_URL, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: formData.toString()
+            });
+            
+            // --- SUCCESS ANIMATION STATE ---
+            placeOrderBtn.innerHTML = `<i class="ri-checkbox-circle-line" style="margin-right: 8px; font-size: 18px; vertical-align: middle;"></i> অর্ডার সফল হয়েছে!`;
+            placeOrderBtn.classList.remove('processing-anim');
+            placeOrderBtn.style.background = "#4cd137";
+            placeOrderBtn.style.color = "white";
+            
+            // --- SUCCESS FLOW ---
+            if (typeof recordSuccessfulOrder === 'function') recordSuccessfulOrder();
+            localStorage.setItem(STORE_ID + 'order_phone', phone);
+            localStorage.setItem(STORE_ID + 'order_name', name);
+            localStorage.setItem(STORE_ID + 'last_order', JSON.stringify(cart));
+            localStorage.setItem(STORE_ID + 'last_order_id', uniqueId);
+            
+            // Fire Meta Pixel "Purchase" with Manual Advanced Matching
+            try {
+                if (typeof fbq === 'function') {
+                    if (!window.__metaAmInitialized && typeof META_PIXEL_ID !== 'undefined' && META_PIXEL_ID) {
+                        let cleanAmPhone = String(phone || '').replace(/[^0-9]/g, '');
+                        if (cleanAmPhone.length === 11 && cleanAmPhone.startsWith('01')) {
+                            cleanAmPhone = '88' + cleanAmPhone;
+                        }
+                        let amUserData = { country: 'bd' };
+                        if (cleanAmPhone.length >= 11) amUserData.ph = cleanAmPhone;
+                        
+                        let cleanAmName = String(name || '').trim().toLowerCase().replace(/\s+/g, ' ');
+                        if (cleanAmName) {
+                            let nameParts = cleanAmName.split(' ');
+                            if (nameParts[0]) amUserData.fn = nameParts[0];
+                            if (nameParts.length > 1) amUserData.ln = nameParts.slice(1).join('');
+                        }
+                        
+                        if (amUserData.ph || amUserData.fn) {
+                            fbq('init', META_PIXEL_ID, amUserData);
+                            window.__metaAmInitialized = true;
                         }
                     }
-                } catch (err) {
-                    console.warn("IP fetch blocked. Proceeding anyway.");
-                }
-                
-                // --- BUILD ORDER DETAILS FOR GOOGLE SHEET ---
-                // Loop through cart to build:
-                //   orderDetailsArray → formatted text block per item (sent to sheet)
-                //   imageLinksArray   → product images per item (sent to sheet)
-                let subtotal = 0;
-                let orderDetailsArray = [];
-                let imageLinksArray = [];
-                
-                cart.forEach(item => {
-                    const p = item.product;
-                    const v = item.variant;
-                    const colorName = v.color && v.color.name ? v.color.name : 'Default';
-                    const itemTotal = p.price * v.qty;
-                    subtotal += itemTotal;
                     
-                    // Use all_imgs (combo images) if available, then single color img, then first product img
-                    const sheetImgs = (v.color && v.color.all_imgs) ? v.color.all_imgs : (v.color && v.color.img ? v.color.img : p.images[0]);
-                    
-                    // Each item gets a multi-line text block in the order details column
-                    orderDetailsArray.push(`${p.name}\n ......Quantity: ${v.qty}\n ......Color: ${colorName}\n ......Size: ${v.size}\n ......Price: BDT ${itemTotal}`);
-                    imageLinksArray.push(sheetImgs);
-                });
-                
-                // AGENCY TRICK: Automatically calculates based on the HTML value!
-                // Reads the currently selected delivery fee from the dropdown
-                // (Inside your placeOrderBtn.addEventListener)
-                const deliveryDropdown = document.getElementById('delivery-select');
-                const deliveryFee = deliveryDropdown ? parseInt(deliveryDropdown.value) : 0;
-                
-                // Use the globally calculated total from updateTotals()
-                const finalTotal = window.checkoutFinalTotal || (subtotal + deliveryFee);
-                const discount = window.checkoutDiscount || 0;
-                
-                let discountText = discount > 0 ? `\n- Discount Applied: - BDT ${discount} 🏷️` : "";
-                const orderDetailsText = orderDetailsArray.join('\n\n') + `\n\n- Delivery Fee: BDT ${deliveryFee}` + discountText + `\n- Payment: ${paymentInfoStr}`;
-                const imageLinksText = imageLinksArray.join('\n\n');
-                
-                // --- BUILD FORM DATA TO POST TO GOOGLE SHEET ---
-                // Each formData.append(key, value) becomes one column in the sheet.
-                // To add a new column → add a new append() here AND in your Google Apps Script.
-                const formData = new URLSearchParams();
-                formData.append('orderId', uniqueId);
-                formData.append('date', new Date().toLocaleString('en-US', { timeZone: 'Asia/Dhaka' })); // BD timezone
-                formData.append('name', name);
-                formData.append('phone', "'" + phone); // Apostrophe prefix prevents Sheets from auto-formatting as a number
-                formData.append('address', address);
-                formData.append('note', note);
-                formData.append('orderDetails', orderDetailsText);
-                formData.append('imageLinks', imageLinksText);
-                formData.append('subtotalPrice', `BDT ${subtotal}`);
-                formData.append('totalPrice', `BDT ${finalTotal}`);
-                formData.append('ipInfo', ipInfoStr);
-                
-                // --- SEND TO BACKEND (API_URL from global.js) ---
-                // mode: 'no-cors' is required for Google Apps Script web apps
-                try {
-                    await fetch(API_URL, {
-                        method: 'POST',
-                        mode: 'no-cors',
-                        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                        body: formData.toString()
+                    const productIds = cart.map(item => item.product.id);
+                    fbq('track', 'Purchase', {
+                        content_ids: productIds,
+                        content_type: 'product',
+                        value: finalTotal,
+                        currency: 'BDT',
+                        num_items: cart.length
                     });
-                    
-                    // ========================================================
-                    // --- NEW: SUCCESS ANIMATION STATE ---
-                    // 2. Snap to green with a checkmark!
-                    // ========================================================
-                    placeOrderBtn.innerHTML = `<i class="ri-checkbox-circle-line" style="margin-right: 8px; font-size: 18px; vertical-align: middle;"></i> অর্ডার সফল হয়েছে!`;
-                    placeOrderBtn.classList.remove('processing-anim');
-                    placeOrderBtn.style.background = "#4cd137";
-                    
-                    placeOrderBtn.style.color = "white";
-                    
-                    // --- SUCCESS FLOW ---
-                    // Record the order timestamp for anti-spam tracking
-                    if (typeof recordSuccessfulOrder === 'function') recordSuccessfulOrder();
-                    // Save order info to localStorage (used by thankyou.html to show a summary)
-                    // STORE_ID prefix keeps these isolated per store
-                    localStorage.setItem(STORE_ID + 'order_phone', phone);
-                    localStorage.setItem(STORE_ID + 'last_order', JSON.stringify(cart));
-                    localStorage.setItem(STORE_ID + 'last_order_id', uniqueId);
-                    
-                    // Fire Meta Pixel "Purchase" event (only if fbq pixel is loaded)
-                    if (typeof fbq === 'function') {
-                        const productIds = cart.map(item => item.product.id);
-                        fbq('track', 'Purchase', {
-                            content_ids: productIds,
-                            content_type: 'product',
-                            value: finalTotal,
-                            currency: 'BDT',
-                            num_items: cart.length
-                        });
-                    }
-                    
-                    // Clear all saved form fields and the cart from localStorage
-                    // (These were saved by setupFormPersistence and global.js)
-                    // STORE_ID prefix must match how they were saved above
-                    localStorage.removeItem(STORE_ID + 'saved_name');
-                    localStorage.removeItem(STORE_ID + 'saved_phone');
-                    localStorage.removeItem(STORE_ID + 'saved_address');
-                    localStorage.removeItem(STORE_ID + 'saved_note');
-                    localStorage.removeItem(STORE_ID + 'my_cart');
-                    
-                    // 3. Wait 800ms so they have time to read "Order Successful" before leaving the page
-                    setTimeout(() => {
-                        window.location.href = 'thankyou.html';
-                    }, 800);
-                    
-                } catch (error) {
-                    console.error("Order Error:", error);
-                    showToast("Network error. Please check your internet and try again.", false);
-                    
-                    // --- RESET BUTTON ON ERROR ---
-                    placeOrderBtn.innerHTML = `অর্ডার কনফার্ম করুন`;
-                    placeOrderBtn.classList.remove('btn-disabled', 'processing-anim');
-                    placeOrderBtn.style.pointerEvents = 'auto';
                 }
-            });
+            } catch (pixelErr) {
+                console.warn("Pixel Purchase tracking error:", pixelErr);
+            }
+            
+            localStorage.removeItem(STORE_ID + 'saved_name');
+            localStorage.removeItem(STORE_ID + 'saved_phone');
+            localStorage.removeItem(STORE_ID + 'saved_address');
+            localStorage.removeItem(STORE_ID + 'saved_note');
+            localStorage.removeItem(STORE_ID + 'my_cart');
+            
+            setTimeout(() => {
+                window.location.href = 'thankyou.html';
+            }, 800);
+            
+        } catch (error) {
+            console.error("Order Error:", error);
+            showToast("Network error. Please check your internet and try again.", false);
+            
+            placeOrderBtn.innerHTML = `অর্ডার কনফার্ম করুন`;
+            placeOrderBtn.classList.remove('btn-disabled', 'processing-anim');
+            placeOrderBtn.style.pointerEvents = 'auto';
         }
+    });
+}
         
         // --- 7. RUN ON PAGE LOAD ---
         // Kick off the entire checkout render as soon as the page is ready
