@@ -613,112 +613,79 @@
         document.getElementById('detail-modal').classList.add('hidden');
     }
 
-function renderOrders() {
-        const container = document.getElementById('order-container');
-        const searchInput = document.getElementById('search');
-        if (!container || !searchInput) return;
-
-        const searchVal = searchInput.value.toLowerCase();
-        const clearBtn = document.getElementById('clear-search');
-        if(clearBtn) clearBtn.style.display = searchVal ? 'block' : 'none';
-
-        if (searchVal) { searchInput.classList.remove('bg-gray-100'); searchInput.classList.add('bg-orange-50', 'ring-2', 'ring-orange-500'); } 
-        else { searchInput.classList.remove('bg-orange-50', 'ring-2', 'ring-orange-500'); searchInput.classList.add('bg-gray-100'); }
-
-        let filtered = allOrders.filter(o => {
-            const statusMatch = currentFilter === 'All' || o.Status === currentFilter;
-            const d = parseTimestamp(o.Timestamp);
-            let dateSearchTags = "";
-            if(!isNaN(d.getTime())) {
-                const customD = formatCustomDate(d).toLowerCase();
-                const numD = `${d.getDate()}/${d.getMonth()+1}/${d.getFullYear().toString().slice(-2)}`;
-                const numDLong = `${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}`;
-                dateSearchTags = `${customD} ${numD} ${numDLong}`;
-            }
-            const searchString = `${o.Customer_Name} ${o.Phone} ${o.Security___IP_Info} ${o.Order_ID} ${dateSearchTags}`.toLowerCase();
-            return statusMatch && (!searchVal || searchString.includes(searchVal));
-        });
-
-        if (filtered.length === 0) {
-            container.innerHTML = `<div class="text-center text-gray-400 mt-10"><i class="ri-file-search-line text-3xl"></i><p class="text-sm mt-2">No orders found.</p></div>`;
-            return;
+function openDetails(rowIndex) {
+    const order = allOrders.find(o => o.rowIndex === rowIndex);
+    if (!order) return;
+    selectedOrderIndex = rowIndex;
+    
+    document.getElementById('modal-order-id').innerText = order.Order_ID || 'N/A';
+    document.getElementById('modal-name').innerText = order.Customer_Name;
+    document.getElementById('modal-phone').innerText = order.Phone;
+    document.getElementById('modal-address').innerText = order.Address;
+    document.getElementById('modal-subtotal').innerText = order.Subtotal || order.Subtotal_Price || '0';
+    document.getElementById('modal-total').innerText = order.Total_Price || '0';
+    document.getElementById('modal-items').innerHTML = (order.Order_Details || "").replace(/\n/g, '<br>');
+    document.getElementById('modal-ip-text').innerText = String(order.Security___IP_Info || "No IP Captured").split('||META||')[0].trim();
+    
+    document.getElementById('modal-tracking-id').value = order.Tracking_ID || '';
+    document.getElementById('sf-cod-amount').value = String(order.Total_Price || "0").replace(/[^0-9.]/g, '');
+    
+    const sfBtn = document.getElementById('sf-book-btn');
+    if (sfBtn) {
+        if (order.Tracking_ID && String(order.Tracking_ID).trim() !== "") {
+            let cleanID = String(order.Tracking_ID).replace(/\D/g, '');
+            sfBtn.innerHTML = `<i class="ri-check-double-line text-lg"></i> Booked: CN#${cleanID}`;
+            sfBtn.className = "w-full bg-gray-800 text-white rounded-xl py-3 text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition shadow-md pointer-events-none opacity-90";
+        } else {
+            sfBtn.innerHTML = `Send to Steadfast`;
+            sfBtn.className = "w-full bg-[#2e7d32] text-white rounded-xl py-3 text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 active:scale-95 transition shadow-md shadow-green-200";
         }
-
-        const groups = {}; const groupKeys =[];
-        const today = new Date(); 
-
-        filtered.forEach(order => {
-            let key = "Unknown Date"; 
-            const d = parseTimestamp(order.Timestamp);
-            if (!isNaN(d.getTime())) {
-                if (currentGroupBy === 'Daily') {
-                    const isToday = d.getDate() === today.getDate() && d.getMonth() === today.getMonth() && d.getFullYear() === today.getFullYear();
-                    key = isToday ? "Today" : formatCustomDate(d);
-                }
-                else if (currentGroupBy === 'Weekly') {
-                    const startOfWeek = new Date(d); startOfWeek.setDate(d.getDate() - d.getDay());
-                    key = "Week of " + formatCustomDate(startOfWeek);
-                } else if (currentGroupBy === 'Monthly') { key = `${d.toLocaleString('en-US', {month: 'long'})} ${d.getFullYear()}`; }
-            }
-            if (!groups[key]) { groups[key] =[]; groupKeys.push(key); }
-            groups[key].push(order);
-        });
-
-        const stageWeights = { 'New': 1, 'Intake': 1, 'Confirmed': 2, 'Shipped': 3, 'Delivered': 4, 'Failed Delivery': 5, 'Canceled': 6 };
-        let html = '';
-
-        groupKeys.forEach(key => {
-            groups[key].sort((a, b) => {
-                if (currentSortBy === 'Stage') return (stageWeights[a.Status] || 99) - (stageWeights[b.Status] || 99);
-                return parseTimestamp(b.Timestamp).getTime() - parseTimestamp(a.Timestamp).getTime();
-            });
-            
-            let groupRevenue = 0;
-            groups[key].forEach(order => {
-                if (order.Status === 'Delivered') {
-                    const subtotalRaw = order.Subtotal || order.Subtotal_Price || 0;
-                    groupRevenue += Number(String(subtotalRaw).replace(/[^0-9.]/g, '')) || 0;
-                }
-            });
-            
-            const isTodayHeader = key === "Today";
-            const headerColor = isTodayHeader ? "text-orange-500 font-black" : "text-gray-400 font-bold";
-            let revenueHtml = groupRevenue > 0 ? `<span class="ml-2 bg-green-100 text-green-700 px-1.5 py-0.5 rounded text-[9px] font-black tracking-normal shadow-sm">Revenue: ৳${groupRevenue.toLocaleString()}</span>` : '';
-            
-            html += `<div class="flex items-center gap-3 my-4 mt-6"><div class="h-px bg-gray-200 flex-1"></div><h2 class="text-[11px] ${headerColor} uppercase tracking-widest flex items-center">${key}${revenueHtml}</h2><div class="h-px bg-gray-200 flex-1"></div></div>`;
-            
-            groups[key].forEach(order => {
-                // --- FIX: Splits by comma, single line, or double line ---
-                const images = (order.Image_Links || "").split(/[\r\n,]+/).map(i => i.trim()).filter(i => i !== "");
-                const thumb = images.length > 0 ? images[0] : 'https://via.placeholder.com/150?text=No+Img';
-                const itemCount = images.length;
-                const dupInfo = getDuplicateInfo(order);
-                
-                let statusColor = 'bg-gray-100 text-gray-600';
-                if (order.Status === 'New' || order.Status === 'Intake') statusColor = 'bg-orange-100 text-orange-700 border-orange-200';
-                if (order.Status === 'Confirmed') statusColor = 'bg-blue-100 text-blue-700 border-blue-200';
-                if (order.Status === 'Delivered') statusColor = 'bg-green-100 text-green-700 border-green-200';
-                if (order.Status === 'Failed Delivery' || order.Status === 'Canceled') statusColor = 'bg-red-100 text-red-700 border-red-200';
-                
-                html += `
-                        <div class="bg-white p-3 mb-3 rounded-2xl shadow-sm border border-gray-100 active:scale-[0.98] transition cursor-pointer flex flex-col" onclick="openDetails(${order.rowIndex})">
-                            <div class="flex gap-3 items-center w-full">
-                                <img src="${thumb}" decoding="async" loading="lazy" class="w-16 h-16 object-cover rounded-xl bg-gray-50 border border-gray-100 shrink-0">
-                                <div class="flex-1 min-w-0 flex flex-col justify-center">
-                                    <span class="text-[10px] font-black text-gray-400 mb-0.5">${order.Order_ID || 'N/A'}</span>
-                                    <h3 class="font-bold text-sm text-gray-800 truncate">${order.Customer_Name}</h3>
-                                    <p class="text-[11px] font-bold text-orange-600">${order.Total_Price} <span class="text-gray-400 font-medium ml-1">• ${itemCount} ${itemCount === 1 ? 'item' : 'items'}</span></p>
-                                </div>
-                                <div class="shrink-0 flex flex-col items-center justify-center pl-2">
-                                    <span class="text-[10px] px-2.5 py-1.5 rounded-lg font-black tracking-wide border shadow-sm ${statusColor}">${order.Status || 'New'}</span>
-                                </div>
-                            </div>
-                            ${dupInfo.msg ? `<div class="mt-2 text-[9px] bg-red-50 text-red-600 px-2 py-1 rounded border border-red-200 inline-block font-bold active:bg-red-100 transition self-start" onclick="filterDuplicates(event, '${dupInfo.searchTarget}')">⚠️ ${dupInfo.msg}</div>` : ''}
-                        </div>`;
-            });
-        });
-        container.innerHTML = html;
     }
+    
+    let dStr = "Unknown Date";
+    try {
+        const d = parseTimestamp(order.Timestamp);
+        const time = d.toLocaleString('en-US', { hour: 'numeric', minute: '2-digit' });
+        dStr = formatCustomDate(d) + " • " + time;
+    } catch (e) {}
+    document.getElementById('modal-date').innerText = dStr;
+    
+    const noteContainer = document.getElementById('modal-note-container');
+    if (order.Order_Note && order.Order_Note !== "No Note" && order.Order_Note.trim() !== "") {
+        document.getElementById('modal-note').innerText = order.Order_Note;
+        noteContainer.classList.remove('hidden');
+    } else { noteContainer.classList.add('hidden'); }
+    
+    const dupInfo = getDuplicateInfo(order);
+    const dupWarn = document.getElementById('modal-dup-warning');
+    if (dupInfo.msg) {
+        dupWarn.innerHTML = `<div class="bg-red-50 border border-red-200 text-red-700 p-3 rounded-xl text-xs font-bold flex items-center justify-between gap-2 shadow-sm">
+                <span><i class="ri-error-warning-fill text-lg align-middle mr-1"></i> ${dupInfo.msg.toUpperCase()}</span>
+                <span class="bg-red-600 text-white px-2 py-1 rounded text-[9px]">VIEW</span>
+            </div>`;
+        dupWarn.onclick = (e) => filterDuplicates(e, dupInfo.searchTarget);
+        dupWarn.classList.remove('hidden');
+    } else { dupWarn.classList.add('hidden'); }
+    
+    document.getElementById('modal-status-select').value = order.Status || 'New';
+    document.getElementById('modal-admin-note').value = order.Admin_Note || '';
+    
+    const imgs = (order.Image_Links || "").split(/[\r\n,]+/).map(i => i.trim()).filter(i => i !== "");
+    document.getElementById('modal-images').innerHTML = imgs.map((img, idx) => `
+            <div class="relative shrink-0">
+                <img src="${img}" decoding="async" class="w-24 h-24 object-cover border border-gray-200 rounded-xl cursor-pointer shadow-sm active:opacity-75 transition" onclick="viewImage('${img}')">
+                <span class="absolute top-1 left-1 bg-black/70 text-white text-[10px] font-black rounded-full w-5 h-5 flex items-center justify-center shadow-md backdrop-blur-sm border border-white/20">${idx + 1}</span>
+            </div>
+        `).join('') || '<p class="text-xs text-gray-300 italic">No images attached</p>';
+    
+    const cleanPhone = String(order.Phone).replace(/[^0-9+]/g, '');
+    document.getElementById('btn-call').href = `tel:${cleanPhone}`;
+    
+    document.getElementById('detail-modal').classList.remove('hidden');
+    
+    updateSelectColor();
+    initSwipeToClose();
+}
     
     
     function openDetails(rowIndex) {
