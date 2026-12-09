@@ -613,7 +613,81 @@
         document.getElementById('detail-modal').classList.add('hidden');
     }
 
-function renderOrders() {
+function openDetails(rowIndex) {
+    const order = allOrders.find(o => o.rowIndex === rowIndex);
+    if (!order) return;
+    selectedOrderIndex = rowIndex;
+    
+    document.getElementById('modal-order-id').innerText = order.Order_ID || 'N/A';
+    document.getElementById('modal-name').innerText = order.Customer_Name;
+    document.getElementById('modal-phone').innerText = order.Phone;
+    document.getElementById('modal-address').innerText = order.Address;
+    document.getElementById('modal-subtotal').innerText = order.Subtotal || order.Subtotal_Price || '0';
+    document.getElementById('modal-total').innerText = order.Total_Price || '0';
+    document.getElementById('modal-items').innerHTML = (order.Order_Details || "").replace(/\n/g, '<br>');
+    document.getElementById('modal-ip-text').innerText = String(order.Security___IP_Info || "No IP Captured").split('||META||')[0].trim();
+    
+    document.getElementById('modal-tracking-id').value = order.Tracking_ID || '';
+    document.getElementById('sf-cod-amount').value = String(order.Total_Price || "0").replace(/[^0-9.]/g, '');
+    
+    const sfBtn = document.getElementById('sf-book-btn');
+    if (sfBtn) {
+        if (order.Tracking_ID && String(order.Tracking_ID).trim() !== "") {
+            let cleanID = String(order.Tracking_ID).replace(/\D/g, '');
+            sfBtn.innerHTML = `<i class="ri-check-double-line text-lg"></i> Booked: CN#${cleanID}`;
+            sfBtn.className = "w-full bg-gray-800 text-white rounded-xl py-3 text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition shadow-md pointer-events-none opacity-90";
+        } else {
+            sfBtn.innerHTML = `Send to Steadfast`;
+            sfBtn.className = "w-full bg-[#2e7d32] text-white rounded-xl py-3 text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 active:scale-95 transition shadow-md shadow-green-200";
+        }
+    }
+    
+    let dStr = "Unknown Date";
+    try {
+        const d = parseTimestamp(order.Timestamp);
+        const time = d.toLocaleString('en-US', { hour: 'numeric', minute: '2-digit' });
+        dStr = formatCustomDate(d) + " • " + time;
+    } catch (e) {}
+    document.getElementById('modal-date').innerText = dStr;
+    
+    const noteContainer = document.getElementById('modal-note-container');
+    if (order.Order_Note && order.Order_Note !== "No Note" && order.Order_Note.trim() !== "") {
+        document.getElementById('modal-note').innerText = order.Order_Note;
+        noteContainer.classList.remove('hidden');
+    } else { noteContainer.classList.add('hidden'); }
+    
+    const dupInfo = getDuplicateInfo(order);
+    const dupWarn = document.getElementById('modal-dup-warning');
+    if (dupInfo.msg) {
+        dupWarn.innerHTML = `<div class="bg-red-50 border border-red-200 text-red-700 p-3 rounded-xl text-xs font-bold flex items-center justify-between gap-2 shadow-sm">
+                <span><i class="ri-error-warning-fill text-lg align-middle mr-1"></i> ${dupInfo.msg.toUpperCase()}</span>
+                <span class="bg-red-600 text-white px-2 py-1 rounded text-[9px]">VIEW</span>
+            </div>`;
+        dupWarn.onclick = (e) => filterDuplicates(e, dupInfo.searchTarget);
+        dupWarn.classList.remove('hidden');
+    } else { dupWarn.classList.add('hidden'); }
+    
+    document.getElementById('modal-status-select').value = order.Status || 'New';
+    document.getElementById('modal-admin-note').value = order.Admin_Note || '';
+    
+    const imgs = (order.Image_Links || "").split(/[\r\n,]+/).map(i => i.trim()).filter(i => i !== "");
+    document.getElementById('modal-images').innerHTML = imgs.map((img, idx) => `
+            <div class="relative shrink-0">
+                <img src="${img}" decoding="async" class="w-24 h-24 object-cover border border-gray-200 rounded-xl cursor-pointer shadow-sm active:opacity-75 transition" onclick="viewImage('${img}')">
+                <span class="absolute top-1 left-1 bg-black/70 text-white text-[10px] font-black rounded-full w-5 h-5 flex items-center justify-center shadow-md backdrop-blur-sm border border-white/20">${idx + 1}</span>
+            </div>
+        `).join('') || '<p class="text-xs text-gray-300 italic">No images attached</p>';
+    
+    const cleanPhone = String(order.Phone).replace(/[^0-9+]/g, '');
+    document.getElementById('btn-call').href = `tel:${cleanPhone}`;
+    
+    document.getElementById('detail-modal').classList.remove('hidden');
+    
+    updateSelectColor();
+    initSwipeToClose();
+}
+    
+    function renderOrders() {
         const container = document.getElementById('order-container');
         const searchInput = document.getElementById('search');
         if (!container || !searchInput) return;
@@ -635,7 +709,8 @@ function renderOrders() {
                 const numDLong = `${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}`;
                 dateSearchTags = `${customD} ${numD} ${numDLong}`;
             }
-            const searchString = `${o.Customer_Name} ${o.Phone} ${o.Security___IP_Info} ${o.Order_ID} ${dateSearchTags}`.toLowerCase();
+            const cleanIpSearch = String(o.Security___IP_Info || '').split('||META||')[0];
+            const searchString = `${o.Customer_Name} ${o.Phone} ${cleanIpSearch} ${o.Order_ID} ${dateSearchTags}`.toLowerCase();
             return statusMatch && (!searchVal || searchString.includes(searchVal));
         });
 
@@ -688,7 +763,6 @@ function renderOrders() {
             html += `<div class="flex items-center gap-3 my-4 mt-6"><div class="h-px bg-gray-200 flex-1"></div><h2 class="text-[11px] ${headerColor} uppercase tracking-widest flex items-center">${key}${revenueHtml}</h2><div class="h-px bg-gray-200 flex-1"></div></div>`;
             
             groups[key].forEach(order => {
-                // --- FIX: Splits by comma, single line, or double line ---
                 const images = (order.Image_Links || "").split(/[\r\n,]+/).map(i => i.trim()).filter(i => i !== "");
                 const thumb = images.length > 0 ? images[0] : 'https://via.placeholder.com/150?text=No+Img';
                 const itemCount = images.length;
@@ -720,7 +794,6 @@ function renderOrders() {
         container.innerHTML = html;
     }
     
-    
     function openDetails(rowIndex) {
     const order = allOrders.find(o => o.rowIndex === rowIndex);
     if (!order) return;
@@ -733,7 +806,7 @@ function renderOrders() {
     document.getElementById('modal-subtotal').innerText = order.Subtotal || order.Subtotal_Price || '0';
     document.getElementById('modal-total').innerText = order.Total_Price || '0';
     document.getElementById('modal-items').innerHTML = (order.Order_Details || "").replace(/\n/g, '<br>');
-    document.getElementById('modal-ip-text').innerText = order.Security___IP_Info || "No IP Captured";
+    document.getElementById('modal-ip-text').innerText = String(order.Security___IP_Info || "No IP Captured").split('||META||')[0].trim();
     
     document.getElementById('modal-tracking-id').value = order.Tracking_ID || '';
     document.getElementById('sf-cod-amount').value = String(order.Total_Price || "0").replace(/[^0-9.]/g, '');
@@ -778,7 +851,6 @@ function renderOrders() {
     document.getElementById('modal-status-select').value = order.Status || 'New';
     document.getElementById('modal-admin-note').value = order.Admin_Note || '';
     
-    // --- FIX: Splits by comma, single line, or double line ---
     const imgs = (order.Image_Links || "").split(/[\r\n,]+/).map(i => i.trim()).filter(i => i !== "");
     document.getElementById('modal-images').innerHTML = imgs.map((img, idx) => `
             <div class="relative shrink-0">
@@ -795,6 +867,7 @@ function renderOrders() {
     updateSelectColor();
     initSwipeToClose();
 }
+  
 
     function updateSelectColor() {
     const select = document.getElementById('modal-status-select');
