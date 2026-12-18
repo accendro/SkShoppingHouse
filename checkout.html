@@ -10,52 +10,7 @@
     <!-- Remix Icons CDN — used for cart, trash, arrow, message icons -->
     <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
     
-
-    
-    <!-- AUTO-INJECTED META PIXEL -->
-    <script>
-    !function(f,b,e,v,n,t,s)
-    {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-    n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-    if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-    n.queue=[];t=b.createElement(e);t.async=!0;
-    t.src=v;s=b.getElementsByTagName(e)[0];
-    s.parentNode.insertBefore(t,s)}(window, document,'script',
-    'https://connect.facebook.net/en_US/fbevents.js');
-    (function() {
-      var amData = {};
-      try {
-        var sp = 'SK_Shopping_';
-        var rawPhone = localStorage.getItem(sp + 'order_phone') || localStorage.getItem(sp + 'saved_phone') || '';
-        var rawName = localStorage.getItem(sp + 'order_name') || localStorage.getItem(sp + 'saved_name') || '';
-        var cleanPhone = String(rawPhone).replace(/[^0-9]/g, '');
-        if (cleanPhone.length === 11 && cleanPhone.indexOf('01') === 0) {
-          cleanPhone = '88' + cleanPhone;
-        }
-        if (cleanPhone.length >= 11) {
-          amData.ph = cleanPhone;
-        }
-        var cleanName = String(rawName).trim().toLowerCase().replace(/\s+/g, ' ');
-        if (cleanName) {
-          var parts = cleanName.split(' ');
-          if (parts[0]) amData.fn = parts[0];
-          if (parts.length > 1) amData.ln = parts.slice(1).join('');
-        }
-      } catch (e) {}
-      if (amData.ph || amData.fn) {
-        amData.country = 'bd';
-        window.__metaAmInitialized = true;
-        fbq('init', '1679514203967385', amData);
-      } else {
-        window.__metaAmInitialized = false;
-        fbq('init', '1679514203967385');
-      }
-    })();
-    fbq('track', 'PageView');
-    </script>
-    <noscript><img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id=1679514203967385&ev=PageView&noscript=1"/></noscript>
-    <!-- END AUTO-INJECTED META PIXEL -->
-    </head>
+</head>
 
 <body style="background: white;">
     
@@ -828,7 +783,7 @@ if (placeOrderBtn) {
             localStorage.setItem(STORE_ID + 'last_order', JSON.stringify(cart));
             localStorage.setItem(STORE_ID + 'last_order_id', uniqueId);
             
-            // Fire Meta Pixel "Purchase" with Manual Advanced Matching
+            // Controlled by PURCHASE_ON_CONFIRM in global.js
             try {
                 if (typeof fbq === 'function') {
                     if (!window.__metaAmInitialized && typeof META_PIXEL_ID !== 'undefined' && META_PIXEL_ID) {
@@ -852,8 +807,11 @@ if (placeOrderBtn) {
                         }
                     }
                     
+                    const usePurchaseOnConfirm = (typeof PURCHASE_ON_CONFIRM !== 'undefined') ? Boolean(PURCHASE_ON_CONFIRM) : true;
+                    const submitEventName = usePurchaseOnConfirm ? 'AddPaymentInfo' : 'Purchase';
                     const productIds = cart.map(item => item.product.id);
-                    fbq('track', 'Purchase', {
+                    
+                    fbq('track', submitEventName, {
                         content_ids: productIds,
                         content_type: 'product',
                         value: finalTotal,
@@ -862,7 +820,7 @@ if (placeOrderBtn) {
                     });
                 }
             } catch (pixelErr) {
-                console.warn("Pixel Purchase tracking error:", pixelErr);
+                console.warn("Pixel submit tracking error:", pixelErr);
             }
             
             localStorage.removeItem(STORE_ID + 'saved_name');
@@ -885,6 +843,7 @@ if (placeOrderBtn) {
         }
     });
 }
+        
         
         // --- 7. RUN ON PAGE LOAD ---
         // Kick off the entire checkout render as soon as the page is ready

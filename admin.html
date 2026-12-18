@@ -393,33 +393,35 @@
     }
 
     async function performSync() {
-        if (selectedOrderIndex === null) return;
-        const indicator = document.getElementById('sync-indicator');
-        indicator.innerText = "Syncing...";
-        indicator.className = "text-[10px] font-bold text-blue-500";
-
-        const order = allOrders.find(o => o.rowIndex === selectedOrderIndex);
-        const payload = { 
-            pw: adminPassword, 
-            rowIndex: selectedOrderIndex, 
-            status: order.Status,
-            adminNote: order.Admin_Note,
-            trackingId: order.Tracking_ID || "" // Sent to Sheet
-        };
-
-        try {
-            await fetch(API_URL, { method: 'POST', body: JSON.stringify(payload) });
-            indicator.innerText = "Saved to Cloud ✓";
-            indicator.className = "text-[10px] font-bold text-green-600";
-            setTimeout(() => { 
-                if(indicator.innerText.includes("Saved")) indicator.innerText = "Saved"; 
-                indicator.className = "text-[10px] font-bold text-gray-400 italic";
-            }, 3000);
-        } catch (err) {
-            indicator.innerText = "Offline - Saved Locally";
-            indicator.className = "text-[10px] font-bold text-red-500";
-        }
+    if (selectedOrderIndex === null) return;
+    const indicator = document.getElementById('sync-indicator');
+    indicator.innerText = "Syncing...";
+    indicator.className = "text-[10px] font-bold text-blue-500";
+    
+    const order = allOrders.find(o => o.rowIndex === selectedOrderIndex);
+    const usePurchaseOnConfirm = (typeof PURCHASE_ON_CONFIRM !== 'undefined') ? Boolean(PURCHASE_ON_CONFIRM) : true;
+    const payload = {
+        pw: adminPassword,
+        rowIndex: selectedOrderIndex,
+        status: order.Status,
+        adminNote: order.Admin_Note,
+        trackingId: order.Tracking_ID || "",
+        purchaseOnConfirm: usePurchaseOnConfirm
+    };
+    
+    try {
+        await fetch(API_URL, { method: 'POST', body: JSON.stringify(payload) });
+        indicator.innerText = "Saved to Cloud ✓";
+        indicator.className = "text-[10px] font-bold text-green-600";
+        setTimeout(() => {
+            if (indicator.innerText.includes("Saved")) indicator.innerText = "Saved";
+            indicator.className = "text-[10px] font-bold text-gray-400 italic";
+        }, 3000);
+    } catch (err) {
+        indicator.innerText = "Offline - Saved Locally";
+        indicator.className = "text-[10px] font-bold text-red-500";
     }
+}
 
     // STEADFAST API BOOKING
     async function bookSteadfastOrder() {
